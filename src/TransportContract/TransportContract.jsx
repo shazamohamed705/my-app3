@@ -4,7 +4,6 @@ import { useRef } from "react";
 import { useParams } from "react-router-dom";
 import "../styles/TransportContract.css"; 
 import logo from "../assets/logo.png";
-import html2pdf from "html2pdf.js";
  const TransportContract = () => {
   const { id } = useParams(); 
 
@@ -14,11 +13,7 @@ import html2pdf from "html2pdf.js";
   const [passengers, setPassengers] = useState([]);
   const [secondParty, setSecondParty] = useState(null);
   const [pdfData, setPdfData] = useState(null);
-  const [isGenerating, setIsGenerating] = useState(false);
   const contractRef = useRef(null);
-  const isSharingRef = useRef(false);
-  const shareBtnRef = useRef(null);
-  const autoOpenedRef = useRef(false);
   const autoRefreshRef = useRef(null);
   
   
@@ -192,49 +187,8 @@ import html2pdf from "html2pdf.js";
     };
   }, [trip, vehicle]);
 
-  // Open or download PDF مباشرة عند اكتمال البيانات
-  useEffect(() => {
-    const ready = Boolean(trip && vehicle);
-    if (!ready || autoOpenedRef.current) return;
-
-    autoOpenedRef.current = true;
-    setIsGenerating(true);
-
-    const controller = new AbortController();
-    (async () => {
-      try {
-        const blob = await generatePdfBlob();
-        const url = URL.createObjectURL(blob);
-
-        const params = new URLSearchParams(window.location.search);
-        const shouldDownload = params.has("download") || params.has("dl");
-        const filename = `contract-${trip?.id || "trip"}.pdf`;
-
-        if (shouldDownload) {
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = filename;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-          // محاولة إغلاق التبويب إذا كان نافذة مستقلة
-          try { window.close(); } catch {}
-        } else {
-          // فتح الملف داخل نفس التبويب بدل إظهار صفحة React
-          window.location.replace(url);
-          // لا نقوم بـ revokeObjectURL مباشرة لأن الصفحة ستنتقل إلى الـ blob
-        }
-      } catch (e) {
-        console.error("Auto PDF open failed", e);
-        setIsGenerating(false);
-      }
-    })();
-
-    return () => {
-      controller.abort();
-    };
-  }, [trip, vehicle, passengers.length, pdfData]);
+  // تم إزالة الـ useEffect الذي يفتح PDF تلقائياً
+  // الآن PDF سيتم إنشاؤه فقط عند الضغط على الزر
 
   // Memoized computed values for better performance
   const firstPassenger = useMemo(() => passengers?.[0] ?? null, [passengers]);
@@ -311,346 +265,12 @@ import html2pdf from "html2pdf.js";
     }
   };
 
-  if (!trip || isGenerating) return <p>⏳ جاري إنشاء PDF...</p>;
+  if (!trip) return <p>⏳ جاري تحميل البيانات...</p>;
 
-  // Generate a PDF Blob from the whole contract using html2pdf.js
-  const generatePdfBlob = async () => {
-    const element = contractRef.current;
-    if (!element) {
-      console.error("Contract container not found");
-      throw new Error("Contract container not found");
-    }
 
-    console.log("Starting PDF generation...");
-
-    try {
-      // Ensure Arabic fonts are loaded before PDF generation
-      await loadArabicFonts();
-
-      // Lock layout for PDF to match on-screen design
-      element.classList.add('pdf-mode');
-      const isMobile = typeof window !== 'undefined' && (window.matchMedia && window.matchMedia('(max-width: 600px)').matches);
-      if (isMobile) {
-        element.classList.add('pdf-mobile');
-      }
-
-      // قياس الارتفاعين لتحديد إن كنا سنتجاوز صفحتين
-      const approximateIsTooTallForTwoPages = () => {
-        const pxPerMm = 3.78; // تقريب بصري شائع
-        const a4HeightMm = 297;
-        const usableHeightMm = a4HeightMm * 2 - 10; // طرح هامش تقريبي
-        const usableHeightPx = usableHeightMm * pxPerMm;
-        const totalHeight = element.scrollHeight;
-        return totalHeight > usableHeightPx;
-      };
-
-      // ✅ Replace images with Base64 ONLY on production (Vercel)
-      const isLocal =
-        window.location.hostname === "localhost" ||
-        window.location.hostname.startsWith("192.168.");
-
-      const originalSrcs = new Map();
-
-      if (!isLocal) {
-        console.log("🌐 Production environment detected, converting images to Base64...");
-        const images = document.querySelectorAll("img");
-        let convertedCount = 0;
-        
-        for (const img of images) {
-          try {
-            // Skip if already Base64
-            if (img.src.startsWith('data:')) {
-              console.log("⏭️ Image already Base64, skipping:", img.src.slice(0, 50));
-              continue;
-            }
-            
-            // Store original src for restoration
-            originalSrcs.set(img, img.src);
-            
-            console.log("🔄 Converting image:", img.src);
-            const response = await fetch(img.src, { 
-              mode: "cors",
-              cache: "no-cache"
-            });
-            
-            if (!response.ok) {
-              console.warn("⚠️ Failed to fetch image:", response.status, img.src);
-              continue;
-            }
-            
-            const blob = await response.blob();
-            const reader = new FileReader();
-            
-            await new Promise((resolve, reject) => {
-              reader.onloadend = () => {
-                img.src = reader.result; // ✅ Replace image src with Base64
-                convertedCount++;
-                console.log("✅ Converted image to Base64:", img.src.slice(0, 50));
-                resolve();
-              };
-              reader.onerror = () => {
-                console.warn("⚠️ FileReader error for image:", img.src);
-                reject(new Error("FileReader error"));
-              };
-              reader.readAsDataURL(blob);
-            });
-          } catch (err) {
-            console.warn("⚠️ Failed to convert image:", img.src, err);
-            // Hide broken images
-            img.style.display = 'none';
-          }
-        }
-        console.log(`🎯 Converted ${convertedCount} images to Base64, skipping further processing`);
-      } else {
-        console.log("🏠 Local environment detected, keeping original image URLs");
-        
-        // Enhanced image processing with better error handling (for local development only)
-        const imgs = Array.from(element.querySelectorAll('img'));
-        
-        // Collect all image URLs for batch processing
-        const imageUrls = imgs
-          .map(img => img.getAttribute('src'))
-          .filter(src => src && !src.startsWith('data:'));
-        
-        console.log(`Processing ${imageUrls.length} images for PDF generation...`);
-        
-        // Process images with better error handling
-        const imageDataUrls = new Map();
-        
-        for (const url of imageUrls) {
-          try {
-            // Clean URL to avoid duplicate parameters
-            const cleanUrl = url.split('?')[0];
-            
-            // Use the clean URL directly for better performance
-            const dataUrl = cleanUrl;
-            
-            if (dataUrl) {
-              imageDataUrls.set(url, dataUrl);
-              console.log(`✅ Image processed: ${cleanUrl.substring(0, 50)}...`);
-            }
-          } catch (error) {
-            console.error(`❌ Error processing image ${url}:`, error);
-          }
-        }
-        
-        // Apply the converted images to the DOM
-        imgs.forEach(img => {
-          const src = img.getAttribute('src');
-          if (!src || src.startsWith('data:')) return;
-          
-          const dataUrl = imageDataUrls.get(src);
-          if (dataUrl) {
-            originalSrcs.set(img, src);
-            img.setAttribute('src', dataUrl);
-            console.log(`Successfully converted image: ${src.substring(0, 50)}...`);
-          } else {
-            console.warn(`Failed to convert image: ${src}`);
-            // Hide broken images
-            img.style.display = 'none';
-          }
-        });
-      }
-
-      // Ensure web fonts are loaded for crisp text before snapshot
-      if (document.fonts && document.fonts.ready) {
-        try { 
-          await document.fonts.ready; 
-        } catch (error) {
-          console.warn('Font loading warning:', error);
-        }
-      }
-
-      const options = {
-        filename: `contract-${trip?.id || "trip"}.pdf`,
-        margin: (typeof window !== 'undefined' && (window.matchMedia && window.matchMedia('(max-width: 600px)').matches)) ? [6, 6, 6, 6] : [10, 10, 10, 10],
-        image: { type: 'jpeg', quality: 0.8 },
-        html2canvas: { 
-          scale: 1.5,
-          useCORS: true,
-          allowTaint: true,
-          backgroundColor: '#ffffff',
-          logging: false
-        },
-        jsPDF: { 
-          unit: 'mm', 
-          format: 'a4', 
-          orientation: 'portrait' 
-        }
-      };
-
-      // محاولة ضغط إضافية لو ما زال يتجاوز صفحتين
-      if (approximateIsTooTallForTwoPages()) {
-        element.style.zoom = '0.9';
-        element.style.fontSize = '0.85em';
-      }
-      if (approximateIsTooTallForTwoPages()) {
-        element.style.zoom = '0.85';
-        element.style.fontSize = '0.8em';
-      }
-      if (approximateIsTooTallForTwoPages()) {
-        element.style.zoom = '0.8';
-        element.style.fontSize = '0.75em';
-      }
-
-      console.log("Creating PDF worker...");
-      const worker = html2pdf().set(options).from(element).toPdf();
-      
-      console.log("Getting PDF...");
-      const pdf = await worker.get("pdf");
-      
-      console.log("Creating blob...");
-      const blob = pdf.output("blob");
-      
-      console.log("PDF created successfully, blob size:", blob.size);
-
-      // Restore original src values
-      originalSrcs.forEach((src, img) => {
-        img.setAttribute('src', src);
-      });
-
-      // Unlock layout
-      element.style.zoom = '';
-      element.classList.remove('pdf-mode');
-      element.classList.remove('pdf-mobile');
-
-      return blob;
-    } catch (error) {
-      console.error("PDF generation failed:", error);
-      
-      // Restore original src values even on error
-      originalSrcs.forEach((src, img) => {
-        img.setAttribute('src', src);
-      });
-
-      // Unlock layout
-      element.style.zoom = '';
-      element.classList.remove('pdf-mode');
-      element.classList.remove('pdf-mobile');
-      
-      throw error;
-    }
-  };
-
-  // Share the generated PDF via Web Share API when available; fallback otherwise
-  const handleSharePdf = async () => {
-    try {
-      if (isSharingRef.current) {
-        return;
-      }
-      isSharingRef.current = true;
-      
-      // Show loading message
-      const btn = shareBtnRef.current;
-      const originalText = btn?.textContent;
-      if (btn) {
-        btn.textContent = "جاري إنشاء PDF...";
-        btn.disabled = true;
-      }
-
-      const blob = await generatePdfBlob();
-      const filename = `contract-${trip?.id || "trip"}.pdf`;
-      const file = new File([blob], filename, { type: "application/pdf" });
-
-      // Check if Web Share API is available
-      const canShareFiles = typeof navigator !== "undefined" && navigator.canShare && navigator.canShare({ files: [file] });
-      if (canShareFiles && navigator.share) {
-        await navigator.share({ files: [file], title: filename, text: `عقد الرحلة رقم ${trip?.id || ""}` });
-        return;
-      }
-
-      // Fallback: Download and open WhatsApp
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-
-      const message = `تم إنشاء ملف PDF للعقد (${filename}). قم بإرفاقه يدويًا في واتساب.`;
-      window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
-    } catch (error) {
-      console.error("Failed to generate/share PDF:", error);
-      alert("تعذر إنشاء أو مشاركة ملف PDF. تأكد من تحميل جميع الصور أولاً.");
-    } finally {
-      // Restore button
-      const btn = shareBtnRef.current;
-      if (btn) {
-        btn.textContent = "إرسال إلى واتساب (PDF)";
-        btn.disabled = false;
-      }
-      isSharingRef.current = false;
-    }
-  };
- 
-  // Manual image refresh function
-  const handleRefreshImages = async () => {
-    try {
-      console.log('🔄 Manual image refresh started...');
-      
-      // Force reload all images by adding cache busting parameter
-      const imgs = document.querySelectorAll('img');
-      let refreshedCount = 0;
-      
-      imgs.forEach(img => {
-        const src = img.src;
-        if (src && !src.startsWith('data:')) {
-          try {
-            const url = new URL(src);
-            url.searchParams.set('_refresh', Date.now().toString());
-            img.src = url.toString();
-            refreshedCount++;
-          } catch (error) {
-            console.warn('Failed to refresh image:', src, error);
-          }
-        }
-      });
-      
-      console.log(`✅ ${refreshedCount} images refreshed successfully`);
-      alert(`تم تحديث ${refreshedCount} صورة بنجاح!`);
-    } catch (error) {
-      console.error('❌ Image refresh failed:', error);
-      alert('فشل في تحديث الصور، يرجى المحاولة مرة أخرى');
-    }
-  };
 
   return (
     <>
-      <div style={{ display: "flex", justifyContent: "flex-start", margin: "8px 0", gap: "8px" }}>
-        <button
-          type="button"
-          onClick={handleSharePdf}
-          ref={shareBtnRef}
-          style={{
-            backgroundColor: "#25D366",
-            color: "#fff",
-            border: "none",
-            borderRadius: 6,
-            padding: "8px 12px",
-            fontWeight: 700,
-            cursor: "pointer",
-          }}
-        >
-          إرسال إلى واتساب (PDF)
-        </button>
-        <button
-          type="button"
-          onClick={handleRefreshImages}
-          style={{
-            backgroundColor: "#007bff",
-            color: "#fff",
-            border: "none",
-            borderRadius: 6,
-            padding: "8px 12px",
-            fontWeight: 700,
-            cursor: "pointer",
-          }}
-        >
-          🔄 تحديث الصور
-        </button>
-      </div>
       <div ref={contractRef}>
       {/* الصفحة الأولى */}
       <div className="contract-outer arabic-text">
@@ -665,9 +285,8 @@ import html2pdf from "html2pdf.js";
                   <div>{company.owner_name || "  المؤسسه  /----- "}</div>
                   <div>{`جوال / ${company.company_phone && company.company_phone.trim() !== "" ? company.company_phone : "----"}`}</div>
                   <div>{company.company_address || " العنوان /----- "}</div>
-                  <div>
+                  <div style={{ whiteSpace: 'nowrap', display: 'inline-block' }}>
                     الرقم الضريبي
-                 
                     <span className="tax-brackets">(</span>
                     <span className="tax-number-container nowrap-ellips ltr-number">{company.company_tax_number && company.company_tax_number.trim() !== "" ? company.company_tax_number : "--"}</span>
                     <span className="tax-brackets">)</span>
@@ -845,7 +464,7 @@ import html2pdf from "html2pdf.js";
                   <div>{company.company_phone ? `جوال / ${company.company_phone}` : "الجوال / -----"}</div>
                   <div>{company.company_address || " العنوان / -----"}</div>
                   <div></div>
-                  <div>
+                  <div style={{ whiteSpace: 'nowrap', display: 'inline-block' }}>
                     {company.company_tax_number ? (
                       <>
                         الرقم الضريبي ( <span className="tax-number-container nowrap-ellips ltr-number">{company.company_tax_number}</span> )

@@ -74,6 +74,12 @@ html, body {
   line-height: 1.6;
 }
 
+/* تحسين حجم الخط العربي في وضع PDF */
+.pdf-mode .arabic-text {
+  font-size: 12px; /* زيادة حجم الخط العربي في PDF */
+  line-height: 1.4;
+}
+
 /* ضمان ربط الحروف العربية */
 * {
   font-variant-ligatures: common-ligatures;
@@ -82,8 +88,8 @@ html, body {
 
 /* PDF locking to preserve exact layout on export - optimized */
 .pdf-mode {
-  font-size: 80%; /* تقليل أكثر ليلتزم بصفحتين */
-  line-height: 1.2;
+  font-size: 90%; /* زيادة حجم الخط لتحسين القراءة */
+  line-height: 1.3;
   /* تحسين الأداء */
   will-change: transform;
   transform: translateZ(0); /* تفعيل GPU acceleration */
@@ -209,6 +215,17 @@ html, body {
   line-height: 1.6;
   text-align: justify;
   color: #000;
+}
+
+/* تحسين حجم الخط في وضع PDF */
+.pdf-mode .contract-intro {
+  font-size: 11px; /* تحسين حجم الخط في PDF */
+  line-height: 1.5;
+}
+
+.pdf-mode p {
+  font-size: 11px; /* تحسين حجم الخط للنصوص العادية */
+  line-height: 1.4;
 }
 
 .my-table.first-party {
@@ -435,6 +452,17 @@ html, body {
   box-shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
 
+/* تحسين حجم الخط في وضع PDF للجداول */
+.pdf-mode .VEHICLE-table {
+  font-size: 11px; /* زيادة من 12px إلى 11px في وضع PDF */
+}
+
+.pdf-mode .VEHICLE-table th,
+.pdf-mode .VEHICLE-table td {
+  padding: 4px; /* زيادة الحشو قليلاً */
+  font-size: 11px;
+}
+
 .VEHICLE-table thead th {
   background-color: #00a0e3;
   color: #fff;
@@ -605,13 +633,25 @@ html, body {
   transform: translateY(0);
 }
 
-/* ضغط عناصر كبيرة لتقليل الارتفاع الكلي */
+/* ضغط عناصر كبيرة لتقليل الارتفاع الكلي مع تحسين حجم الخط */
 .pdf-mode .header .title-logo { width: 90px; }
 .pdf-mode .wrapper-box { margin: 6px; gap: 6px; }
-.pdf-mode .driver-notice-box { font-size: 9px; }
-.pdf-mode .passenger-table td, .pdf-mode .passenger-table th { padding: 3px; font-size: 9px; }
-.pdf-mode .trip-table td, .pdf-mode .trip-table th { padding: 3px; font-size: 9px; }
-.pdf-mode .my-table.first-party td, .pdf-mode .my-table.first-party th { padding: 3px 4px; font-size: 9px; }
+.pdf-mode .driver-notice-box { font-size: 11px; } /* زيادة من 9px إلى 11px */
+.pdf-mode .passenger-table td, .pdf-mode .passenger-table th { padding: 4px; font-size: 11px; } /* زيادة من 9px إلى 11px */
+.pdf-mode .trip-table td, .pdf-mode .trip-table th { padding: 4px; font-size: 11px; } /* زيادة من 9px إلى 11px */
+.pdf-mode .my-table.first-party td, .pdf-mode .my-table.first-party th { padding: 4px 5px; font-size: 11px; } /* زيادة من 9px إلى 11px */
+
+/* تحسين إضافي للخطوط في وضع PDF */
+.pdf-mode .logo-text,
+.pdf-mode .company-info {
+  font-size: 10px; /* تحسين حجم خط معلومات الشركة */
+  line-height: 1.3;
+}
+
+.pdf-mode .meta-row p {
+  font-size: 10px; /* تحسين حجم خط التاريخ ورقم الرحلة */
+  line-height: 1.3;
+}
 /* ضغط صور الرأس */
 .pdf-mode .header-image img { max-height: 140px !important; }
 .pdf-mode .header-image.duo img:first-child { width: 70%; height: auto; }
@@ -623,8 +663,8 @@ html, body {
 .pdf-mode .my-table.first-party,
 .pdf-mode .car-trips { margin: 8px 0 !important; }
 .pdf-mode .meta-row { margin: 5px 0 !important; }
-.pdf-mode .main-title { font-size: 12px !important; }
-.pdf-mode .sub-title { font-size: 9px !important; }
+.pdf-mode .main-title { font-size: 14px !important; } /* زيادة من 12px إلى 14px */
+.pdf-mode .sub-title { font-size: 11px !important; } /* زيادة من 9px إلى 11px */
 
 /* ضبط الشريط السفلي ليكون في سطر واحد */
 .pdf-mode .header-image.duo {
@@ -659,17 +699,17 @@ html, body {
   object-fit: contain;
 }
 
-/* ضغط الشريط السفلي النصي */
+/* ضغط الشريط السفلي النصي مع تحسين حجم الخط */
 .pdf-mode div[style*="background-color: #ffeb3b"],
 .pdf-mode .footer-message {
-  font-size: 11px !important;
+  font-size: 13px !important; /* زيادة من 11px إلى 13px */
   padding: 6px !important;
   margin: 3px 0 !important;
-  line-height: 1.2 !important;
+  line-height: 1.3 !important; /* تحسين من 1.2 إلى 1.3 */
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
-  max-height: 30px !important;
+  max-height: 35px !important; /* زيادة من 30px إلى 35px */
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -684,6 +724,24 @@ html, body {
 .pdf-mode .header-image.duo img {
   max-height: 120px !important;
   object-fit: contain !important;
+}
+
+/* تحسينات خاصة للهواتف في وضع PDF */
+.pdf-mode.pdf-mobile {
+  font-size: 95%; /* زيادة حجم الخط للهواتف في PDF */
+}
+
+.pdf-mode.pdf-mobile .arabic-text {
+  font-size: 13px; /* زيادة حجم الخط العربي للهواتف */
+  line-height: 1.5;
+}
+
+.pdf-mode.pdf-mobile .main-title {
+  font-size: 16px !important; /* زيادة حجم العنوان الرئيسي للهواتف */
+}
+
+.pdf-mode.pdf-mobile .sub-title {
+  font-size: 12px !important; /* زيادة حجم العنوان الفرعي للهواتف */
 }
 /* هواتف صغيرة: دمج وتبسيط */
 @media (max-width: 400px) {
